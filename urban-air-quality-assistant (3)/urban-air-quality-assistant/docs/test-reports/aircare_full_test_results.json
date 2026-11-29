@@ -1,0 +1,221 @@
+{
+  "tested_at_utc": "2026-11-27T17:03:19.492041+00:00",
+  "artifact": "/mnt/data/urban_air_quality_assistant_improved.html",
+  "artifact_sha256": "0fc85d6e93b3144a62a89d08dc03c0e73a0e66d4019c7cb70e761fc0f9b098eb",
+  "browser": {
+    "engine": "Chromium via Playwright",
+    "viewport_tests": [
+      {
+        "width": 1440,
+        "height": 1000
+      },
+      {
+        "width": 390,
+        "height": 844
+      }
+    ],
+    "test_mode": "actual HTML executed with controlled fixture responses; external CDN and API responses intercepted",
+    "passed": 33,
+    "failed": 0,
+    "tests": [
+      {
+        "name": "App initialises and displays title",
+        "result": "PASS",
+        "detail": "Urban Air Quality Assistant \u2014 AirCare AI (Accuracy-Improved Prototype)"
+      },
+      {
+        "name": "Forecast provider requests issued",
+        "result": "PASS",
+        "detail": "2"
+      },
+      {
+        "name": "Model forecast clearly labelled",
+        "result": "PASS",
+        "detail": "Open-Meteo model forecast (27/11/2026, 10:33:04 pm)"
+      },
+      {
+        "name": "India CPCB AQI not computed from one hourly forecast",
+        "result": "PASS",
+        "detail": "CPCB AQI is not calculated from one hourly model forecast"
+      },
+      {
+        "name": "Forecast pollutant values displayed",
+        "result": "PASS",
+        "detail": "46.4"
+      },
+      {
+        "name": "Forecast source/time metadata displayed",
+        "result": "PASS",
+        "detail": "Forecast slot: 2026-11-27 23:00 (Asia/Kolkata) \u00b7 Retrieved: 27/11/2026, 10:33:04 pm \u00b7 Model grid, not a street-level station observation"
+      },
+      {
+        "name": "Clean-air planner renders candidate windows",
+        "result": "PASS",
+        "detail": "#1 \u00b7 19:00 PM2.5: 42.0 \u00b5g/m\u00b3\nPM10: 75.0 \u00b5g/m\u00b3 \u00b7 O\u2083: 31.0 \u00b5g/m\u00b3 \u00b7 Wind: 8.0 km/h\nLower modelled PM2.5 than other available candidate hours. Compare the"
+      },
+      {
+        "name": "Planner discloses comparison is not safety classification",
+        "result": "PASS",
+        "detail": "s and your route before deciding.\nThese are comparative model-forecast windows ranked by PM2.5 only, not a declaration that an hour is safe or clean. Missing pollutants, route-level variation and personal exposure are not represented in this ranking."
+      },
+      {
+        "name": "Planner tolerates missing pollutant values",
+        "result": "PASS",
+        "detail": "null PM2.5 and ozone values injected"
+      },
+      {
+        "name": "Indoor state is explicitly unmeasured",
+        "result": "PASS",
+        "detail": "Indoor status: Unmeasured. Outdoor model forecasts cannot establish indoor air quality. Use an indoor particle sensor if you need an indoor PM measurement.\nFree"
+      },
+      {
+        "name": "CADR uses user-selected ACH",
+        "result": "PASS",
+        "detail": "Target CADR calculation: 205 m\u00b3/h (120 CFM)\nRoom Area: 14.7 m\u00b2 \u00b7 Room Volume: 42.6 m\u00b3 \u00b7 User-selected target: 4.8 ACH\nAssumptions: CADR = room volume \u00d7 target ACH. This is a design"
+      },
+      {
+        "name": "CADR rejects invalid room dimensions",
+        "result": "PASS",
+        "detail": "Enter valid positive room dimensions and a positive user-selected ACH target."
+      },
+      {
+        "name": "Family guidance renders without official AQI claim",
+        "result": "PASS",
+        "detail": "Children & Schoolchildren Protection\nAQI context: no official station AQI is connected in this standalone prototype. Modelled forecast concentrations are not a substitute for local official advisories.\nUse current offici"
+      },
+      {
+        "name": "Outdoor worker guidance available",
+        "result": "PASS",
+        "detail": "Outdoor Workers (Delivery, Construction, Traffic, Street Vendors)\nAQI context: no official station AQI is connected in this standalone prototype. Modelled forec"
+      },
+      {
+        "name": "Travel emissions factors disclosed as illustrative",
+        "result": "PASS",
+        "detail": "place them with a cited factor source and reporting year before using these numbers in decisions or reports.\nPersonal exposure: Not assessed. City-grid forecasts do not provide route-specific roadside concentrations. CO\u2082 differences do not directly equal PM2.5 emissions or AQI improvement. Walking/cycling have zero direct vehicle tailpipe emissions in this calculator, not zero lifecycle emissions."
+      },
+      {
+        "name": "Travel calculator rejects invalid distance",
+        "result": "PASS",
+        "detail": "Validation error: enter a positive daily distance and 1\u20137 days per week."
+      },
+      {
+        "name": "Community text safely rendered (XSS test)",
+        "result": "PASS",
+        "detail": "waste burning\nSaved locally \u00b7 Unverified\n<img src=x onerror=alert(1)> smoke observation\nApprox. area: Test locality \u00b7 27/11/2026, 10:33:05 pm"
+      },
+      {
+        "name": "Community storage disclosure shown",
+        "result": "PASS",
+        "detail": "Observation saved in this browser only; it was not submitted to a municipality or backend."
+      },
+      {
+        "name": "Settings handles blocked browser storage without crashing",
+        "result": "PASS",
+        "detail": "Browser storage is unavailable. Preferences were not saved."
+      },
+      {
+        "name": "Chat is labelled as rule-based prototype, not live GenAI",
+        "result": "PASS",
+        "detail": " cleaner. 5. Limitations: This standalone prototype does not have an indoor sensor, route-specific pollution monitor, or verified CPCB station connection. Potential benefits are qualitative and have not been measured. For serious breathing difficulty or chest pain, seek emergency medical assistance."
+      },
+      {
+        "name": "City geocoding result selects India CPCB standard",
+        "result": "PASS",
+        "detail": "IN_CPCB"
+      },
+      {
+        "name": "US EPA view labels value as modelled forecast",
+        "result": "PASS",
+        "detail": "Moderate \u00b7 forecast"
+      },
+      {
+        "name": "Mobile navigation drawer opens",
+        "result": "PASS",
+        "detail": ""
+      },
+      {
+        "name": "Mobile bottom navigation changes view",
+        "result": "PASS",
+        "detail": "indoor view visible"
+      },
+      {
+        "name": "Unsupported country standard does not receive an invented US AQI",
+        "result": "PASS",
+        "detail": "No configured local AQI standard; pollutant concentrations only"
+      },
+      {
+        "name": "Chat message content safely rendered as text",
+        "result": "PASS",
+        "detail": "alitative and have not been measured. For serious breathing difficulty or chest pain, seek emergency medical assistance."
+      },
+      {
+        "name": "No uncaught browser JavaScript errors",
+        "result": "PASS",
+        "detail": "[]"
+      },
+      {
+        "name": "HTTP 503 leads to explicit unavailable state",
+        "result": "PASS",
+        "details": "Forecast Unavailable"
+      },
+      {
+        "name": "HTTP 503 shows no fabricated AQI or PM2.5",
+        "result": "PASS",
+        "details": "--"
+      },
+      {
+        "name": "HTTP 503 exposes retry action",
+        "result": "PASS",
+        "details": "Air quality information is currently unavailable for this location.\nForecast provider returned an error status.\nRetry"
+      },
+      {
+        "name": "Invalid provider schema rejected",
+        "result": "PASS",
+        "details": "Air quality information is currently unavailable for this location.\nForecast provider response did not contain the expected hourly data.\nRetry"
+      },
+      {
+        "name": "Invalid provider schema produces no AQI",
+        "result": "PASS",
+        "details": "--"
+      },
+      {
+        "name": "Malformed response handled without uncaught JS errors",
+        "result": "PASS",
+        "details": "[]"
+      }
+    ],
+    "uncaught_page_errors": [],
+    "console_errors": []
+  },
+  "static_validation": {
+    "node_syntax_check": "PASS",
+    "html_ids": 88,
+    "duplicate_ids": []
+  },
+  "live_api_attempts": [
+    {
+      "api": "open_meteo_air_quality",
+      "result": "BLOCKED_OR_UNREACHABLE",
+      "error_type": "ConnectionError",
+      "error": "HTTPSConnectionPool(host='air-quality-api.open-meteo.com', port=443): Max retries exceeded with url: /v1/air-quality?latitude=18.9894&longitude=73.1175&hourly=pm2_5,pm10,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide,ozone,us_aqi&forecast_days=2&timezone=auto (Caused by NameResolutionError(\"HTTPSC"
+    },
+    {
+      "api": "open_meteo_weather",
+      "result": "BLOCKED_OR_UNREACHABLE",
+      "error_type": "ConnectionError",
+      "error": "HTTPSConnectionPool(host='api.open-meteo.com', port=443): Max retries exceeded with url: /v1/forecast?latitude=18.9894&longitude=73.1175&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,boundary_layer_height&forecast_days=2&timezone=auto (Caused by NameResolutionError(\"HTTPSConnection(host="
+    },
+    {
+      "api": "open_meteo_geocoding",
+      "result": "BLOCKED_OR_UNREACHABLE",
+      "error_type": "ConnectionError",
+      "error": "HTTPSConnectionPool(host='geocoding-api.open-meteo.com', port=443): Max retries exceeded with url: /v1/search?name=Panvel&count=5&language=en&format=json (Caused by NameResolutionError(\"HTTPSConnection(host='geocoding-api.open-meteo.com', port=443): Failed to resolve 'geocoding-api.open-meteo.com' ("
+    }
+  ],
+  "limitations": [
+    "Outbound DNS/network access from this execution environment failed for Open-Meteo hostnames, so no live HTTP response was obtained.",
+    "Tailwind, Chart.js and Lucide CDNs were stubbed during browser tests; actual CDN delivery, computed visual styling and chart rendering were not verified.",
+    "The HTML prototype has no official CPCB station integration or live GenAI backend.",
+    "localStorage was unavailable under the opaque set_content browser origin; the app correctly showed a storage-unavailable message, but durable persistence on an HTTPS origin remains unverified."
+  ]
+}

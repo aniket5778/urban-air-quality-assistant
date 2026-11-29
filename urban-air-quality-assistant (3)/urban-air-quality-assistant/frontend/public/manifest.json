@@ -1,0 +1,9 @@
+{
+  "name": "Urban Air Quality Assistant — AirCare AI",
+  "short_name": "AirCare AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#15803d",
+  "description": "AI-powered personal exposure and community air-quality protection platform."
+}
