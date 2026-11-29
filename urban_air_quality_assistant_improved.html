@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Urban Air Quality Assistant — AirCare AI (Accuracy-Improved Prototype)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .nav-item.active { background-color: #ecfdf5; color: #15803d; font-weight: 600; }
+    .tab-fade { animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg max-w-sm"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="mobileMenuBtn" type="button" aria-label="Toggle navigation menu" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+        <i data-lucide="wind" class="w-5 h-5"></i>
+      </div>
+      <div class="truncate">
+        <div class="font-bold text-slate-900 leading-tight text-sm sm:text-base truncate">Urban Air Quality Assistant</div>
+        <div class="text-[11px] text-emerald-700 font-medium">AirCare AI · Environmental Intelligence</div>
+      </div>
+    </div>
+
+    <!-- Location & Standard Controls -->
+    <div class="flex items-center gap-2 flex-wrap justify-end">
+      <div class="hidden md:flex items-center gap-1.5 bg-slate-100 rounded-lg px-2.5 py-1.5 text-xs">
+        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-700"></i>
+        <select id="citySelect" aria-label="Select city" class="bg-transparent font-medium text-slate-800 focus:outline-none">
+          <option value="18.9894,73.1175,Panvel, India,IN_CPCB">Panvel, Maharashtra</option>
+          <option value="19.0760,72.8777,Mumbai, India,IN_CPCB">Mumbai, India</option>
+          <option value="28.6139,77.2090,New Delhi, India,IN_CPCB">New Delhi, India</option>
+          <option value="12.9716,77.5946,Bengaluru, India,IN_CPCB">Bengaluru, India</option>
+          <option value="18.5204,73.8567,Pune, India,IN_CPCB">Pune, India</option>
+          <option value="51.5072,-0.1276,London, UK,UNSUPPORTED">London, UK</option>
+          <option value="40.7128,-74.0060,New York, USA,US_EPA">New York, USA</option>
+        </select>
+      </div>
+
+      <select id="localeSelect" aria-label="Language" class="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700">
+        <option value="en">EN</option>
+        <option value="hi">हिन्दी</option>
+        <option value="mr">मराठी</option>
+        <option value="es">ES</option>
+      </select>
+
+      <button id="refreshDataBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg transition">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Sync Forecast</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 min-h-0">
+    <!-- Desktop Sidebar -->
+    <aside id="sidebar" class="hidden lg:flex flex-col w-60 shrink-0 bg-white border-r border-slate-200 p-3 gap-1 overflow-y-auto">
+      <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Platform</div>
+      <button type="button" data-view="home" class="nav-item active flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="sparkles" class="w-4 h-4"></i> Overview</button>
+      <button type="button" data-view="dashboard" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard &amp; Inversion</button>
+      <button type="button" data-view="trust" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="shield-check" class="w-4 h-4"></i> Data Trust &amp; WHO</button>
+      <button type="button" data-view="planner" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="calendar-clock" class="w-4 h-4"></i> Exposure &amp; Planner</button>
+      <button type="button" data-view="indoor" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="home" class="w-4 h-4"></i> Indoor Air Coach</button>
+      <button type="button" data-view="family" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="users" class="w-4 h-4"></i> Family &amp; Workers</button>
+      <button type="button" data-view="travel" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="route" class="w-4 h-4"></i> Travel &amp; CO2 Impact</button>
+      <button type="button" data-view="ai" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="bot" class="w-4 h-4"></i> AirCare AI Chat</button>
+      <button type="button" data-view="community" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="megaphone" class="w-4 h-4"></i> Sources &amp; Community</button>
+      <button type="button" data-view="settings" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-100 text-left"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Alerts &amp; Profile</button>
+
+      <div class="mt-auto pt-4 border-t border-slate-100 px-2">
+        <div id="sidebarStatus" class="text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+          <div class="font-semibold text-slate-700">Data Feed Status</div>
+          <div id="feedBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span> Checking Open-Meteo...
+          </div>
+          <div class="text-[10px] text-slate-500">CPCB station feed: not connected in this standalone prototype</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Drawer -->
+    <div id="mobileDrawer" class="fixed inset-0 z-40 hidden lg:hidden">
+      <div id="drawerBackdrop" class="absolute inset-0 bg-slate-900/40"></div>
+      <div class="relative w-64 max-w-[80vw] h-full bg-white p-4 flex flex-col gap-1 overflow-y-auto shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-bold text-sm text-slate-900">Navigation</span>
+          <button id="closeDrawerBtn" type="button" aria-label="Close menu" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="mb-2">
+          <label for="mobileCitySelect" class="text-[11px] font-medium text-slate-500">Location</label>
+          <select id="mobileCitySelect" class="mt-1 w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50">
+            <option value="18.9894,73.1175,Panvel, India,IN_CPCB">Panvel, Maharashtra</option>
+            <option value="19.0760,72.8777,Mumbai, India,IN_CPCB">Mumbai, India</option>
+            <option value="28.6139,77.2090,New Delhi, India,IN_CPCB">New Delhi, India</option>
+            <option value="12.9716,77.5946,Bengaluru, India,IN_CPCB">Bengaluru, India</option>
+            <option value="18.5204,73.8567,Pune, India,IN_CPCB">Pune, India</option>
+            <option value="51.5072,-0.1276,London, UK,UNSUPPORTED">London, UK</option>
+            <option value="40.7128,-74.0060,New York, USA,US_EPA">New York, USA</option>
+          </select>
+        </div>
+        <div id="mobileNavList" class="flex flex-col gap-1"></div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6 pb-20 lg:pb-8 max-w-6xl mx-auto w-full">
+
+      <!-- VIEW 1: LANDING / OVERVIEW -->
+      <section id="view-home" class="tab-fade space-y-6">
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <i data-lucide="leaf" class="w-3.5 h-3.5"></i> Environmental Intelligence Platform
+            </span>
+            <span id="heroLiveIndicator" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> Model Forecast Status: Checking...
+            </span>
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">Breathe Smarter. Live Healthier.</h1>
+          <p class="mt-3 text-slate-600 max-w-2xl text-sm sm:text-base leading-relaxed">
+            Your environmental planning companion for understanding modelled pollution forecasts, protecting your family, improving indoor source control, and making lower-emission daily decisions.
+          </p>
+          <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-950">
+            <strong>Prototype transparency:</strong> This standalone HTML retrieves modelled Open-Meteo forecasts. It does not connect to an official CPCB station feed, persistent backend database, user authentication, or a live GenAI service. It will not calculate CPCB AQI from a single forecast hour.
+          </div>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button type="button" data-jump="dashboard" class="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm transition">
+              <i data-lucide="activity" class="w-4 h-4"></i> Check Air Quality
+            </button>
+            <button type="button" data-jump="ai" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold px-5 py-2.5 rounded-xl text-sm transition">
+              <i data-lucide="bot" class="w-4 h-4 text-emerald-700"></i> Meet AirCare AI
+            </button>
+          </div>
+        </div>
+
+        <!-- City Search Bar -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+          <div class="flex-1 relative">
+            <input id="citySearchInput" type="text" placeholder="Search any city worldwide via Open-Meteo Geocoding (e.g., Navi Mumbai, Nashik, Tokyo)..." class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <button id="citySearchBtn" type="button" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">Search Location</button>
+        </div>
+        <div id="citySearchResults" class="hidden bg-white border border-slate-200 rounded-2xl p-3 space-y-1.5 shadow-sm"></div>
+
+        <!-- Module Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 hover:border-emerald-300 transition cursor-pointer" data-jump="dashboard">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3"><i data-lucide="trending-up" class="w-5 h-5"></i></div>
+            <h3 class="font-bold text-slate-900">Inversion &amp; Forecast Dashboard</h3>
+            <p class="text-xs text-slate-600 mt-1">Track Open-Meteo hourly PM2.5, PM10, NO2, O3, and Planetary Boundary Layer Height (PBLH) with CPCB &amp; US EPA standards.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 hover:border-emerald-300 transition cursor-pointer" data-jump="planner">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center mb-3"><i data-lucide="clock" class="w-5 h-5"></i></div>
+            <h3 class="font-bold text-slate-900">Exposure &amp; Clean-Air Time Finder</h3>
+            <p class="text-xs text-slate-600 mt-1">Build your Home → Commute → Work/School timeline and find the lowest-pollution hourly windows without guessing.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 hover:border-emerald-300 transition cursor-pointer" data-jump="indoor">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3"><i data-lucide="home" class="w-5 h-5"></i></div>
+            <h3 class="font-bold text-slate-900">Indoor Clean-Air Coach &amp; CADR</h3>
+            <p class="text-xs text-slate-600 mt-1">Size HEPA air cleaners by room volume &amp; ACH, plus zero-cost source-control tactics for households without purifiers.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 hover:border-emerald-300 transition cursor-pointer" data-jump="family">
+            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center mb-3"><i data-lucide="heart-handshake" class="w-5 h-5"></i></div>
+            <h3 class="font-bold text-slate-900">Family &amp; Outdoor Worker Safety</h3>
+            <p class="text-xs text-slate-600 mt-1">Dedicated modes for children, seniors, pregnant individuals, respiratory sensitivity, and outdoor workers.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 hover:border-emerald-300 transition cursor-pointer" data-jump="travel">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center mb-3"><i data-lucide="bike" class="w-5 h-5"></i></div>
+            <h3 class="font-bold text-slate-900">Travel &amp; CO2 Impact Simulator</h3>
+            <p class="text-xs text-slate-600 mt-1">Compare commuting emissions vs. personal exposure separately, with severe-smog cycling warnings and DEFRA/CEA factors.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 hover:border-emerald-300 transition cursor-pointer" data-jump="trust">
+            <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-3"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+            <h3 class="font-bold text-slate-900">Data Trust &amp; WHO Guidelines</h3>
+            <p class="text-xs text-slate-600 mt-1">Verify CPCB 3-pollutant / 16-hour rules, compare WHO 2021 guidelines, and inspect forecast vs. measured labels.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DASHBOARD & INVERSION -->
+      <section id="view-dashboard" class="hidden tab-fade space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900" id="dashLocationTitle">Panvel, India</h2>
+            <p class="text-xs text-slate-500" id="dashSubtitle">Retrieving gridded forecast from Open-Meteo...</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="dashDataTrustBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Loading...</span>
+            <select id="standardSelect" aria-label="AQI Standard" class="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium">
+              <option value="IN_CPCB">India National AQI (CPCB)</option>
+              <option value="US_EPA">US EPA AQI (United States)</option>
+              <option value="UNSUPPORTED">No configured local AQI standard</option>
+            </select>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Forecast pollutant concentrations are not official station AQI. CPCB AQI is not calculated from an individual hourly model forecast. For non-US countries without a configured standard, raw pollutants are shown without assigning a foreign AQI scale.</p>
+        </div>
+
+        <!-- Unavailable Alert Banner (shown if fetch fails) -->
+        <div id="dashErrorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-sm flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold">Air quality information is currently unavailable for this location.</div>
+            <div class="text-xs mt-0.5" id="dashErrorText">Could not reach Open-Meteo API. No synthetic or fake readings are shown.</div>
+          </div>
+          <button id="retryFetchBtn" type="button" class="shrink-0 bg-rose-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Retry</button>
+        </div>
+
+        <!-- Primary KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500 font-medium" data-i18n="aqiLabel">AQI status (standard-dependent)</div>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span id="kpiAqi" class="text-3xl font-extrabold text-slate-900">--</span>
+              <span id="kpiCategory" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Unavailable</span>
+            </div>
+            <div id="kpiDominant" class="text-[11px] text-slate-500 mt-1.5">Dominant: --</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500 font-medium" data-i18n="outdoorPm">Outdoor PM2.5</div>
+            <div class="mt-1 text-3xl font-extrabold text-slate-900"><span id="kpiPm25">--</span> <span class="text-xs font-normal text-slate-500">µg/m³</span></div>
+            <div id="kpiPm10" class="text-[11px] text-slate-500 mt-1.5">PM10: -- µg/m³</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500 font-medium">Gases (NO₂ / O₃)</div>
+            <div class="mt-1 text-2xl font-extrabold text-slate-900"><span id="kpiNo2">--</span> / <span id="kpiO3">--</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">NO₂ / O₃ · µg/m³ · Modelled forecast</div>
+            <div id="kpiOtherGases" class="text-[11px] text-slate-500 mt-1">SO₂ / CO: -- / -- · µg/m³ forecast</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500 font-medium">Weather &amp; Lid (PBLH)</div>
+            <div class="mt-1 text-2xl font-extrabold text-slate-900"><span id="kpiTemp">--</span>°C · <span id="kpiPblh">--</span>m</div>
+            <div id="kpiWind" class="text-[11px] text-slate-500 mt-1.5">Wind: -- km/h</div>
+          </div>
+        </div>
+
+        <!-- 24h Thermal Inversion Chart -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">Forecast PM2.5 and Boundary-Layer Height</h3>
+              <p class="text-xs text-slate-500">Lower modelled boundary-layer height can be associated with weaker vertical mixing. It is not proof of a temperature inversion and is not enough by itself to predict surface pollution.</p>
+            </div>
+            <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">Modelled Forecast · Open-Meteo</span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="inversionCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Today's Protection Plan -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">Today's Deterministic Protection Plan</h3>
+          <div id="dashPlanList" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-700"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DATA TRUST & WHO GUIDELINES -->
+      <section id="view-trust" class="hidden tab-fade space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Air Quality Trust &amp; Data Verification Centre</h2>
+            <p class="text-xs text-slate-600 mt-1">Educational manual CPCB estimator only. Enter already-averaged 24-hour concentrations from the same monitoring location and compatible time window. The tool cannot verify the measurements, timestamps, station, calibration, or official status. It does not calculate an official live AQI.</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div>
+              <label for="labPm25" class="block text-xs font-medium text-slate-700">PM2.5 (µg/m³)</label>
+              <input id="labPm25" type="number" min="0" value="" placeholder="Required" class="mt-1 w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label for="labPm10" class="block text-xs font-medium text-slate-700">PM10 (µg/m³)</label>
+              <input id="labPm10" type="number" min="0" value="" placeholder="Required" class="mt-1 w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label for="labNo2" class="block text-xs font-medium text-slate-700">NO₂ (µg/m³)</label>
+              <input id="labNo2" type="number" min="0" value="" placeholder="Required" class="mt-1 w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label for="labHours" class="block text-xs font-medium text-slate-700">User-reported valid hours</label>
+              <input id="labHours" type="number" min="0" max="24" value="" placeholder="0–24" class="mt-1 w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5" />
+            </div>
+            <div class="flex items-end">
+              <button id="runAqiLabBtn" type="button" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold py-2 rounded-lg transition">Calculate AQI</button>
+            </div>
+          </div>
+          <div id="aqiLabOutput" class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs space-y-1.5"></div>
+        </div>
+
+        <!-- WHO 2021 Guideline Comparison -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-900">WHO 2021 Global Air Quality Guidelines vs. Regulatory AQI</h3>
+          <p class="text-xs text-slate-600">WHO 2021 values are health-based concentration guidelines (24-hour figures use the 99th-percentile convention), not instant hourly alert thresholds. Never compare a 1-hour spike directly against an annual guideline.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 pr-3 font-semibold">Pollutant</th>
+                  <th class="py-2 px-3 font-semibold">WHO Annual</th>
+                  <th class="py-2 px-3 font-semibold">WHO 24-Hour</th>
+                  <th class="py-2 pl-3 font-semibold">Scientific Note</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-700">
+                <tr><td class="py-2.5 pr-3 font-semibold">PM2.5</td><td class="py-2.5 px-3">5 µg/m³</td><td class="py-2.5 px-3">15 µg/m³</td><td class="py-2.5 pl-3">Fine particles penetrate deep into lungs &amp; bloodstream.</td></tr>
+                <tr><td class="py-2.5 pr-3 font-semibold">PM10</td><td class="py-2.5 px-3">15 µg/m³</td><td class="py-2.5 px-3">45 µg/m³</td><td class="py-2.5 pl-3">Coarse road/construction dust; compare against 24h averages.</td></tr>
+                <tr><td class="py-2.5 pr-3 font-semibold">NO₂</td><td class="py-2.5 px-3">10 µg/m³</td><td class="py-2.5 px-3">25 µg/m³</td><td class="py-2.5 pl-3">Traffic-related gas; HEPA particle filters alone do not remove NO₂.</td></tr>
+                <tr><td class="py-2.5 pr-3 font-semibold">O₃ (Ozone)</td><td class="py-2.5 px-3">—</td><td class="py-2.5 px-3">100 µg/m³ (8h)</td><td class="py-2.5 pl-3">Often peaks on sunny afternoons, not always early morning.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: PERSONAL EXPOSURE & DAILY PLANNER -->
+      <section id="view-planner" class="hidden tab-fade space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Smart Clean-Air Time Finder</h2>
+              <p class="text-xs text-slate-600">Ranks today's available hourly forecast windows by PM2.5, Ozone, Wind, and Boundary Layer Height—never assuming morning is automatically cleaner.</p>
+            </div>
+            <select id="activitySelect" aria-label="Select outdoor activity" class="text-xs border border-slate-200 rounded-lg px-3 py-1.5 bg-slate-50 font-medium">
+              <option value="walking">Walking (Moderate)</option>
+              <option value="running">Running / Sports (High Intensity)</option>
+              <option value="cycling">Cycling (High Intensity)</option>
+              <option value="school">School Commute</option>
+              <option value="outdoor_work">Outdoor Work</option>
+            </select>
+          </div>
+          <div id="cleanWindowsList" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-slate-900">Personal Exposure Timeline &amp; Daily Routine</h3>
+              <p class="text-xs text-slate-500">Estimated exposure indicator (not measured inhaled dose). Mark actions complete to track weekly progress.</p>
+            </div>
+            <span id="plannerProgressBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800">0/4 Done</span>
+          </div>
+          <div id="routineChecklist" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: INDOOR CLEAN-AIR COACH -->
+      <section id="view-indoor" class="hidden tab-fade space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- CADR Sizing Calculator -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Air Purifier CADR Sizing Calculator</h2>
+              <p class="text-xs text-slate-600">Calculates a target clean-air delivery rate from room volume × user-selected ACH. ACH is an editable design assumption, not a universal EPA recommendation.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label for="roomLen" class="font-medium text-slate-700">Length (m)</label>
+                <input id="roomLen" type="number" step="0.1" min="1" value="4.2" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2" />
+              </div>
+              <div>
+                <label for="roomWid" class="font-medium text-slate-700">Width (m)</label>
+                <input id="roomWid" type="number" step="0.1" min="1" value="3.5" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2" />
+              </div>
+              <div>
+                <label for="roomHei" class="font-medium text-slate-700">Ceiling Height (m)</label>
+                <input id="roomHei" type="number" step="0.1" min="2" value="2.9" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2" />
+              </div>
+              <div>
+                <label for="roomAch" class="font-medium text-slate-700">Target ACH</label>
+                <select id="roomAch" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+                  <option value="4.8">4.8 ACH (example design target)</option>
+                  <option value="5.5">5.5 ACH (example design target)</option>
+                  <option value="3.5">3.5 ACH (example design target)</option>
+                </select>
+              </div>
+            </div>
+            <div id="cadrResultBox" class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-950 space-y-1"></div>
+          </div>
+
+          <!-- Indoor vs Outdoor Decision Engine -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <h2 class="text-lg font-bold text-slate-900">Smart Indoor vs. Outdoor Decision Engine</h2>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <label class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200 cursor-pointer">
+                <input id="indPurifier" type="checkbox" class="accent-emerald-700" /> Has HEPA Purifier
+              </label>
+              <label class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200 cursor-pointer">
+                <input id="indIncense" type="checkbox" class="accent-emerald-700" /> Uses Incense/Coils
+              </label>
+              <label class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200 cursor-pointer">
+                <input id="indDamp" type="checkbox" class="accent-emerald-700" /> Dampness / Mold
+              </label>
+              <div>
+                <select id="indFuel" aria-label="Cooking fuel" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                  <option value="lpg">LPG / Gas Stove</option>
+                  <option value="electric">Electric / Induction</option>
+                  <option value="biomass">Biomass / Wood</option>
+                </select>
+              </div>
+            </div>
+            <div id="indoorDecisionOutput" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: FAMILY & WORKER PROTECTION -->
+      <section id="view-family" class="hidden tab-fade space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Family &amp; Occupational Safety Modes</h2>
+            <p class="text-xs text-slate-600">Select a household or occupational profile for tailored exposure-reduction guidance aligned with WHO &amp; MoHFW advisories.</p>
+          </div>
+          <div id="familyModeTabs" class="flex flex-wrap gap-2">
+            <button type="button" data-fmode="children" class="fmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-700 text-white">Children &amp; School</button>
+            <button type="button" data-fmode="seniors" class="fmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Senior Citizens</button>
+            <button type="button" data-fmode="pregnancy" class="fmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Pregnancy &amp; Infants</button>
+            <button type="button" data-fmode="respiratory" class="fmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Respiratory / Cardiac</button>
+            <button type="button" data-fmode="workers" class="fmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Outdoor Workers</button>
+          </div>
+          <div id="familyGuidanceCard" class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2.5 text-xs"></div>
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-[11px] text-rose-900">
+            <strong>Medical Safety Notice:</strong> Informational guidance only—never a medical diagnosis or treatment plan. For severe breathing difficulty, wheezing, or chest pain, contact local emergency medical services immediately.
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: SUSTAINABLE TRAVEL & CO2 IMPACT SIMULATOR -->
+      <section id="view-travel" class="hidden tab-fade space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Sustainable Travel &amp; CO₂ Impact Simulator</h2>
+            <p class="text-xs text-slate-600">Formula: <code>CO₂ = Distance × Emission Factor</code> (UK DEFRA 2024 &amp; India GHG Program). Keeps CO₂ savings, route pollution status, and personal exposure strictly separate.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label for="trDist" class="font-medium text-slate-700">Daily Commute (km)</label>
+              <input id="trDist" type="number" min="1" value="18" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label for="trCurrent" class="font-medium text-slate-700">Current Mode</label>
+              <select id="trCurrent" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+                <option value="petrol_car">Petrol Car (0.192 kg/km)</option>
+                <option value="diesel_car">Diesel Car (0.171 kg/km)</option>
+                <option value="two_wheeler">Two-Wheeler (0.068 kg/km)</option>
+                <option value="public_bus">Public Bus (0.089 kg/km)</option>
+              </select>
+            </div>
+            <div>
+              <label for="trAlt" class="font-medium text-slate-700">Sustainable Alternative</label>
+              <select id="trAlt" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+                <option value="metro">Metro / Local Rail (0.035 kg/km)</option>
+                <option value="electric_bus">Electric Bus (0.045 kg/km)</option>
+                <option value="carpool">Carpool 3x (0.064 kg/km)</option>
+                <option value="ev_car">Electric Car (0.072 kg/km)</option>
+                <option value="cycling">Cycling (Zero direct operational emissions)</option>
+                <option value="walking">Walking (Zero direct operational emissions)</option>
+              </select>
+            </div>
+            <div>
+              <label for="trDays" class="font-medium text-slate-700">Days / Week</label>
+              <input id="trDays" type="number" min="1" max="7" value="5" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2" />
+            </div>
+          </div>
+          <div id="travelSimOutput" class="space-y-3 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 8: AIRCARE AI CHAT -->
+      <section id="view-ai" class="hidden tab-fade space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col h-[560px]">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center"><i data-lucide="bot" class="w-5 h-5"></i></div>
+              <div>
+                <h2 class="font-bold text-slate-900 text-sm">AirCare AI Assistant</h2>
+                <p class="text-[11px] text-slate-500">Local rule-based guidance preview · Connect the authenticated backend for genuine GenAI responses</p>
+              </div>
+            </div>
+            <span class="text-[11px] px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-medium">Prototype · No live GenAI connection</span>
+          </div>
+
+          <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-3 text-xs"></div>
+
+          <div class="flex flex-wrap gap-1.5 pb-2.5">
+            <button type="button" class="quick-q text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700">Is it safe to exercise outdoors today?</button>
+            <button type="button" class="quick-q text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700">How can I clean indoor air without a purifier?</button>
+            <button type="button" class="quick-q text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700">Do indoor plants purify PM2.5?</button>
+            <button type="button" class="quick-q text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700">School &amp; child protection plan</button>
+          </div>
+
+          <form id="chatForm" class="flex gap-2">
+            <input id="chatInput" type="text" placeholder="Ask AirCare AI about today's air, indoor filters, commuting, or family safety..." class="flex-1 text-sm border border-slate-200 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW 9: POLLUTION SOURCE DETECTIVE & COMMUNITY AIR ACTION -->
+      <section id="view-community" class="hidden tab-fade space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h2 class="text-lg font-bold text-slate-900">Pollution Source Detective</h2>
+          <p class="text-xs text-slate-600">General educational overview of common urban contributors—<strong>not</strong> a confirmed scientific source attribution for your street without local emissions inventories.</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-slate-900">Vehicle Exhaust</div><div class="text-slate-500 mt-0.5">PM2.5 &amp; NO₂ spikes along arterial roads &amp; rush hours.</div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-slate-900">Road &amp; Construction Dust</div><div class="text-slate-500 mt-0.5">Primary driver of elevated PM10 in urban growth corridors.</div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-slate-900">Open Waste Burning</div><div class="text-slate-500 mt-0.5">Localized toxic smoke spikes, especially on calm evenings.</div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-slate-900">Regional Transport</div><div class="text-slate-500 mt-0.5">Wind-borne haze trapped under low winter boundary layers.</div></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <form id="communityForm" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+            <h3 class="font-bold text-slate-900 text-sm" data-i18n="reportSmog">Report Local Smog Spike</h3>
+            <p class="text-slate-500">Use approximate locality only (never your exact home address). In this standalone prototype, submissions are stored only in this browser and are not sent to a municipal authority or shared feed.</p>
+            <div>
+              <label for="repCat" class="font-medium text-slate-700">Category</label>
+              <select id="repCat" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+                <option value="waste_burning">Open Waste Burning</option>
+                <option value="construction_dust">Construction Dust</option>
+                <option value="traffic_gridlock">Severe Traffic Idling</option>
+                <option value="industrial_plume">Industrial Smoke Plume</option>
+                <option value="road_dust">Unpaved Road Dust</option>
+              </select>
+            </div>
+            <div>
+              <label for="repLoc" class="font-medium text-slate-700">Approximate Locality / Landmark</label>
+              <input id="repLoc" type="text" required placeholder="e.g., Sector 15 Main Road, New Panvel" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label for="repDesc" class="font-medium text-slate-700">Observation Details</label>
+              <textarea id="repDesc" rows="2" required placeholder="Describe visible smoke/dust and approximate time..." class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2"></textarea>
+            </div>
+            <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-2 rounded-xl">Submit Unverified Observation</button>
+          </form>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-sm">Community Observations Feed</h3>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Unverified · Not Official AQI</span>
+            </div>
+            <div id="communityFeed" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 10: ALERTS & HOUSEHOLD PROFILE -->
+      <section id="view-settings" class="hidden tab-fade space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
+          <h2 class="text-lg font-bold text-slate-900">Household Profile &amp; Alert Preferences</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="setSize" class="font-medium text-slate-700">Household Size</label>
+              <input id="setSize" type="number" min="1" max="20" value="4" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label for="setBudget" class="font-medium text-slate-700">Monthly Protection Budget</label>
+              <select id="setBudget" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+                <option value="free">Free / Zero-Cost</option>
+                <option value="low_cost" selected>Low-Cost</option>
+                <option value="medium">Medium Investment</option>
+                <option value="advanced">Advanced Investment</option>
+              </select>
+            </div>
+            <div>
+              <label for="setAlertThresh" class="font-medium text-slate-700">Alert preference (not active in this prototype)</label>
+              <select id="setAlertThresh" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+                <option value="101">Moderate (101+)</option>
+                <option value="201" selected>Poor (201+)</option>
+                <option value="301">Very Poor (301+)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <label class="flex items-center gap-2"><input id="setInversionAlert" type="checkbox" checked class="accent-emerald-700" /> Potential low-dispersion forecast reminders (not inversion detection)</label>
+            <label class="flex items-center gap-2"><input id="setQuietHours" type="checkbox" checked class="accent-emerald-700" /> Quiet Hours (10 PM – 6 AM)</label>
+          </div>
+          <button id="saveSettingsBtn" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-2 rounded-xl">Save Preferences</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex justify-around py-1.5 text-[11px] font-medium text-slate-600">
+    <button type="button" data-view="dashboard" class="mob-tab flex flex-col items-center gap-0.5 px-2 py-1 text-emerald-700"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>Dashboard</button>
+    <button type="button" data-view="planner" class="mob-tab flex flex-col items-center gap-0.5 px-2 py-1"><i data-lucide="calendar-clock" class="w-4 h-4"></i>Planner</button>
+    <button type="button" data-view="indoor" class="mob-tab flex flex-col items-center gap-0.5 px-2 py-1"><i data-lucide="home" class="w-4 h-4"></i>Indoor</button>
+    <button type="button" data-view="ai" class="mob-tab flex flex-col items-center gap-0.5 px-2 py-1"><i data-lucide="bot" class="w-4 h-4"></i>AirCare AI</button>
+    <button type="button" data-view="travel" class="mob-tab flex flex-col items-center gap-0.5 px-2 py-1"><i data-lucide="route" class="w-4 h-4"></i>Travel</button>
+  </nav>
+
+<div class="max-w-6xl mx-auto w-full px-4 pb-6 text-[11px] text-slate-500">
+  <strong>Data and implementation notes:</strong> Open-Meteo air-quality values are model forecasts, not regulatory station observations. Model spatial and temporal resolution varies by region and model. This standalone prototype has no authenticated backend, persistent server database, or live GenAI integration. AQI, emission and exposure claims must be validated before production use.
+</div>
+
+<script>
+// ==================== I18N ====================
+const UI_STRINGS = {
+  en: { outdoorPm: "Outdoor PM2.5", aqiLabel: "AQI status (standard-dependent)", reportSmog: "Report Local Smog Spike" },
+  hi: { outdoorPm: "बाहरी PM2.5 स्तर", aqiLabel: "अनुमानित पूर्वानुमान AQI", reportSmog: "स्थानीय धुएं/प्रदूषण की सूचना दें" },
+  mr: { outdoorPm: "बाहेरील PM2.5 पातळी", aqiLabel: "अंदाजित पूर्वानुमान AQI", reportSmog: "स्थानिक प्रदूषणाची तक्रार नोंदवा" },
+  es: { outdoorPm: "PM2.5 Exterior", aqiLabel: "AQI Pronosticado", reportSmog: "Reportar Pico de Smog Local" }
+};
+
+// ==================== OFFICIAL AQI ENGINE ====================
+const CPCB_BP = {
+  pm25: [[0,30,0,50],[31,60,51,100],[61,90,101,200],[91,120,201,300],[121,250,301,400],[251,500,401,500]],
+  pm10: [[0,50,0,50],[51,100,51,100],[101,250,101,200],[251,350,201,300],[351,430,301,400],[431,600,401,500]],
+  no2:  [[0,40,0,50],[41,80,51,100],[81,180,101,200],[181,280,201,300],[281,400,301,400],[401,800,401,500]],
+  o3:   [[0,50,0,50],[51,100,51,100],[101,168,101,200],[169,208,201,300],[209,748,301,400],[749,1000,401,500]]
+};
+
+const US_EPA_BP = {
+  pm25: [[0,9.0,0,50],[9.1,35.4,51,100],[35.5,55.4,101,150],[55.5,125.4,151,200],[125.5,225.4,201,300],[225.5,325.4,301,500]],
+  pm10: [[0,54,0,50],[55,154,51,100],[155,254,101,150],[255,354,151,200],[355,424,201,300],[425,604,301,500]]
+};
+
+const EMISSION_FACTORS = {
+  walking: 0, cycling: 0, metro: 0.035, electric_bus: 0.045,
+  public_bus: 0.089, carpool: 0.064, ev_car: 0.072, petrol_car: 0.192, diesel_car: 0.171, two_wheeler: 0.068
+};
+
+function subIndex(conc, table) {
+  if (conc == null || isNaN(conc) || conc < 0) return null;
+  for (const [cLo, cHi, iLo, iHi] of table) {
+    if (conc >= cLo && conc <= cHi) return Math.round(((iHi - iLo) / (cHi - cLo)) * (conc - cLo) + iLo);
+  }
+  const last = table[table.length - 1];
+  if (conc > last[1]) return Math.min(500, Math.round(((last[3] - last[2]) / (last[1] - last[0])) * (conc - last[0]) + last[2]));
+  for (let i = 0; i < table.length - 1; i++) {
+    if (conc > table[i][1] && conc < table[i + 1][0]) return table[i][3];
+  }
+  return 0;
+}
+
+function classifyAqi(aqi, std) {
+  if (aqi == null) return { category: "Unavailable", badge: "bg-slate-100 text-slate-700", guidance: "Air quality information is currently unavailable." };
+  if (std === "IN_CPCB") {
+    if (aqi <= 50) return { category: "Good", badge: "bg-emerald-100 text-emerald-800", guidance: "Normal outdoor activity is generally suitable." };
+    if (aqi <= 100) return { category: "Satisfactory", badge: "bg-lime-100 text-lime-800", guidance: "Minor discomfort possible for unusually sensitive people." };
+    if (aqi <= 200) return { category: "Moderate", badge: "bg-amber-100 text-amber-800", guidance: "Sensitive groups should limit prolonged heavy outdoor exertion." };
+    if (aqi <= 300) return { category: "Poor", badge: "bg-orange-100 text-orange-800", guidance: "Reduce prolonged outdoor exertion; prioritize indoor source control." };
+    if (aqi <= 400) return { category: "Very Poor", badge: "bg-red-100 text-red-800", guidance: "Avoid strenuous outdoor activity; use HEPA filtration or low-cost indoor source reduction." };
+    return { category: "Severe", badge: "bg-rose-200 text-rose-950", guidance: "Urgent exposure reduction: avoid outdoor exertion and use fitted N95/FFP2 respirators if travel is unavoidable." };
+  }
+  if (aqi <= 50) return { category: "Good", badge: "bg-emerald-100 text-emerald-800", guidance: "Air quality poses little or no risk." };
+  if (aqi <= 100) return { category: "Moderate", badge: "bg-amber-100 text-amber-800", guidance: "Unusually sensitive people should consider reducing prolonged outdoor exertion." };
+  if (aqi <= 150) return { category: "Unhealthy (Sensitive)", badge: "bg-orange-100 text-orange-800", guidance: "Sensitive groups should limit prolonged heavy outdoor exertion." };
+  if (aqi <= 200) return { category: "Unhealthy", badge: "bg-red-100 text-red-800", guidance: "Everyone should reduce prolonged or heavy outdoor exertion." };
+  if (aqi <= 300) return { category: "Very Unhealthy", badge: "bg-purple-100 text-purple-900", guidance: "Health alert: avoid prolonged outdoor exertion." };
+  return { category: "Hazardous", badge: "bg-rose-200 text-rose-950", guidance: "Emergency conditions: avoid all outdoor physical activity." };
+}
+
+function computeAqi(pollutants, std = "IN_CPCB", validHours = 24) {
+  const tableSet = std === "IN_CPCB" ? CPCB_BP : US_EPA_BP;
+  const subs = {};
+  for (const k of Object.keys(tableSet)) {
+    if (pollutants[k] != null && !isNaN(pollutants[k]) && pollutants[k] >= 0) {
+      subs[k] = subIndex(Number(pollutants[k]), tableSet[k]);
+    }
+  }
+  const keys = Object.keys(subs);
+  if (std === "IN_CPCB") {
+    const hasPm = keys.includes("pm25") || keys.includes("pm10");
+    if (keys.length < 3 || !hasPm || validHours < 16) {
+      return { status: "incomplete", aqi: null, dominant: null, subs, message: "CPCB National AQI requires >=3 valid pollutants (including PM2.5 or PM10) and >=16 valid hours." };
+    }
+  } else if (keys.length === 0) {
+    return { status: "unavailable", aqi: null, dominant: null, subs, message: "No supported pollutants available." };
+  }
+  let dom = keys[0];
+  for (const k of keys) if (subs[k] > subs[dom]) dom = k;
+  return { status: "calculated", aqi: subs[dom], dominant: dom.toUpperCase(), subs, ...classifyAqi(subs[dom], std) };
+}
+
+// ==================== APP STATE ====================
+const state = {
+  view: "home",
+  locale: "en",
+  city: { lat: 18.9894, lon: 73.1175, name: "Panvel, India", standard: "IN_CPCB" },
+  hourly: [],
+  current: null,
+  fetchStatus: "loading", // loading | ok | error
+  fetchError: "",
+  retrievalTs: null,
+  forecastTimezone: "UTC",
+  forecastOffsetSeconds: 0,
+  familyMode: "children",
+  routine: [
+    { id: "r1", slot: "Morning (07:00)", title: "Review available model forecast and compare pollutant-specific hourly conditions before outdoor exercise", done: false },
+    { id: "r2", slot: "Commute (08:30)", title: "Choose enclosed transit or lower-traffic route; avoid heavy idling junctions", done: false },
+    { id: "r3", slot: "Afternoon (14:00)", title: "Ventilate when outdoor conditions are comparatively better and indoor sources are controlled; forecast data do not measure indoor air", done: false },
+    { id: "r4", slot: "Evening / Night (20:00)", title: "Run kitchen exhaust while cooking & avoid indoor incense/smoke before sleep", done: false }
+  ],
+  reports: [],
+  chart: null
+};
+
+function finiteOrNull(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function forecastLocalIsoToEpoch(iso, offsetSeconds = 0) {
+  const match = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return null;
+  const [, y, m, d, hh, mm] = match;
+  return Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm)) - (offsetSeconds * 1000);
+}
+
+function safeFixed(value, digits = 1) {
+  return Number.isFinite(value) ? value.toFixed(digits) : "Not available";
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.add("hidden"), 3200);
+}
+
+// ==================== NAVIGATION ====================
+function switchView(viewName) {
+  state.view = viewName;
+  document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+  const target = document.getElementById("view-" + viewName);
+  if (target) target.classList.remove("hidden");
+  document.querySelectorAll(".nav-item").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === viewName);
+  });
+  document.querySelectorAll(".mob-tab").forEach(btn => {
+    btn.classList.toggle("text-emerald-700", btn.dataset.view === viewName);
+  });
+  document.getElementById("mobileDrawer").classList.add("hidden");
+  if (viewName === "dashboard") renderInversionChart();
+  if (viewName === "planner") renderPlanner();
+  if (viewName === "indoor") { renderCadr(); renderIndoorDecision(); }
+  if (viewName === "family") renderFamilyGuidance();
+  if (viewName === "travel") renderTravelSim();
+  if (viewName === "community") renderCommunityFeed();
+}
+
+// ==================== LIVE OPEN-METEO FETCH ====================
+async function fetchLiveForecast() {
+  state.fetchStatus = "loading";
+  state.fetchError = "";
+  updateStatusIndicators();
+  const { lat, lon } = state.city;
+  const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&hourly=pm2_5,pm10,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide,ozone,us_aqi&forecast_days=2&timezone=auto`;
+  const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,boundary_layer_height&forecast_days=2&timezone=auto`;
+
+  try {
+    const [aqRes, wxRes] = await Promise.all([fetch(aqUrl), fetch(wxUrl)]);
+    if (!aqRes.ok || !wxRes.ok) throw new Error("Forecast provider returned an error status.");
+    const [aq, wx] = await Promise.all([aqRes.json(), wxRes.json()]);
+    if (!aq.hourly || !Array.isArray(aq.hourly.time) || !wx.hourly || !Array.isArray(wx.hourly.time)) {
+      throw new Error("Forecast provider response did not contain the expected hourly data.");
+    }
+
+    const wxByTime = new Map();
+    wx.hourly.time.forEach((time, i) => wxByTime.set(time, {
+      temp: finiteOrNull(wx.hourly.temperature_2m?.[i]),
+      humidity: finiteOrNull(wx.hourly.relative_humidity_2m?.[i]),
+      wind: finiteOrNull(wx.hourly.wind_speed_10m?.[i]),
+      pblh: finiteOrNull(wx.hourly.boundary_layer_height?.[i])
+    }));
+
+    state.forecastTimezone = aq.timezone || wx.timezone || "UTC";
+    state.forecastOffsetSeconds = Number.isFinite(Number(aq.utc_offset_seconds)) ? Number(aq.utc_offset_seconds) : 0;
+    state.hourly = aq.hourly.time.map((t, i) => {
+      const wxPoint = wxByTime.get(t) || {};
+      const epoch = forecastLocalIsoToEpoch(t, state.forecastOffsetSeconds);
+      let hour = t.slice(11, 16);
+      return {
+        time: t,
+        epoch,
+        hour,
+        pm25: finiteOrNull(aq.hourly.pm2_5?.[i]),
+        pm10: finiteOrNull(aq.hourly.pm10?.[i]),
+        no2: finiteOrNull(aq.hourly.nitrogen_dioxide?.[i]),
+        so2: finiteOrNull(aq.hourly.sulphur_dioxide?.[i]),
+        co: finiteOrNull(aq.hourly.carbon_monoxide?.[i]),
+        o3: finiteOrNull(aq.hourly.ozone?.[i]),
+        usAqi: finiteOrNull(aq.hourly.us_aqi?.[i]),
+        temp: wxPoint.temp ?? null,
+        humidity: wxPoint.humidity ?? null,
+        wind: wxPoint.wind ?? null,
+        pblh: wxPoint.pblh ?? null
+      };
+    }).filter(x => x.epoch !== null);
+
+    if (!state.hourly.length) throw new Error("No usable hourly forecast timestamps were returned.");
+
+    // Select the nearest timestamp using the forecast location's timezone offset,
+    // rather than assuming the visitor's browser timezone matches the selected city.
+    const now = Date.now();
+    state.current = state.hourly.reduce((best, item) =>
+      Math.abs(item.epoch - now) < Math.abs(best.epoch - now) ? item : best
+    );
+    state.fetchStatus = "ok";
+    state.retrievalTs = new Date().toLocaleString();
+  } catch (err) {
+    state.fetchStatus = "error";
+    state.fetchError = err.message || "Network unavailable";
+    state.hourly = [];
+    state.current = null;
+  }
+  updateStatusIndicators();
+  renderDashboard();
+  renderPlanner();
+  renderIndoorDecision();
+  renderFamilyGuidance();
+  renderTravelSim();
+}
+function updateStatusIndicators() {
+  const feedBadge = document.getElementById("feedBadge");
+  const heroInd = document.getElementById("heroLiveIndicator");
+  if (state.fetchStatus === "ok") {
+    feedBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600"></span> Open-Meteo model forecast (${state.retrievalTs})`;
+    feedBadge.className = "inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700";
+    heroInd.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600"></span> Model forecast loaded (${state.city.name} · Open-Meteo)`;
+  } else if (state.fetchStatus === "error") {
+    feedBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600"></span> Forecast Unavailable`;
+    feedBadge.className = "inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-700";
+    heroInd.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600"></span> Forecast unavailable (no substitute readings)`;
+  } else {
+    feedBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Syncing Open-Meteo...`;
+    heroInd.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Checking model forecast...`;
+  }
+}
+
+// ==================== RENDERERS ====================
+function renderDashboard() {
+  document.getElementById("dashLocationTitle").textContent = state.city.name;
+  document.getElementById("standardSelect").value = state.city.standard || "UNSUPPORTED";
+  const errBanner = document.getElementById("dashErrorBanner");
+  const trustBadge = document.getElementById("dashDataTrustBadge");
+
+  if (state.fetchStatus !== "ok" || !state.current) {
+    errBanner.classList.toggle("hidden", state.fetchStatus === "loading");
+    document.getElementById("dashErrorText").textContent = state.fetchError || "Unable to retrieve the model forecast.";
+    trustBadge.textContent = state.fetchStatus === "loading" ? "Loading..." : "Unavailable";
+    ["kpiAqi", "kpiPm25", "kpiNo2", "kpiO3", "kpiTemp", "kpiPblh"].forEach(id => document.getElementById(id).textContent = "--");
+    document.getElementById("kpiCategory").textContent = "Unavailable";
+    document.getElementById("kpiDominant").textContent = "No validated AQI available";
+    document.getElementById("kpiPm10").textContent = "PM10: -- µg/m³";
+    document.getElementById("kpiWind").textContent = "Wind: --";
+    document.getElementById("dashPlanList").innerHTML = `<div class="col-span-2 text-slate-500">No forecast data loaded. Retry when a connection is available. No AQI value has been fabricated.</div>`;
+    return;
+  }
+
+  errBanner.classList.add("hidden");
+  const c = state.current;
+  const isUs = state.city.standard === "US_EPA";
+  const modelUsAqi = isUs ? c.usAqi : null;
+  const classification = modelUsAqi != null ? classifyAqi(Math.round(modelUsAqi), "US_EPA") : null;
+
+  trustBadge.textContent = "Modelled forecast · Open-Meteo";
+  trustBadge.className = "text-xs font-semibold px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200";
+  document.getElementById("dashSubtitle").textContent = `Forecast slot: ${c.time.replace("T", " ")} (${state.forecastTimezone}) · Retrieved: ${state.retrievalTs} · Model grid, not a street-level station observation`;
+
+  document.getElementById("kpiAqi").textContent = modelUsAqi != null ? Math.round(modelUsAqi) : "--";
+  const catEl = document.getElementById("kpiCategory");
+  if (classification) {
+    catEl.textContent = `${classification.category} · forecast`;
+    catEl.className = `text-xs font-semibold px-2 py-0.5 rounded-full ${classification.badge}`;
+    document.getElementById("kpiDominant").textContent = "Open-Meteo modelled US AQI; not a station observation";
+  } else {
+    catEl.textContent = "Not calculated";
+    catEl.className = "text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700";
+    document.getElementById("kpiDominant").textContent = state.city.standard === "IN_CPCB"
+      ? "CPCB AQI is not calculated from one hourly model forecast"
+      : "No configured local AQI standard; pollutant concentrations only";
+  }
+
+  document.querySelector('[data-i18n="aqiLabel"]').textContent = isUs ? "Modelled US AQI forecast" : "AQI status (not calculated)";
+  document.getElementById("kpiPm25").textContent = c.pm25 != null ? c.pm25.toFixed(1) : "--";
+  document.getElementById("kpiPm10").textContent = `PM10: ${c.pm10 != null ? c.pm10.toFixed(1) : "--"} µg/m³`;
+  document.getElementById("kpiNo2").textContent = c.no2 != null ? c.no2.toFixed(1) : "--";
+  document.getElementById("kpiO3").textContent = c.o3 != null ? c.o3.toFixed(1) : "--";
+  document.getElementById("kpiOtherGases").textContent = `SO₂ / CO: ${c.so2 != null ? c.so2.toFixed(1) : "--"} / ${c.co != null ? c.co.toFixed(1) : "--"} · µg/m³ forecast`;
+  document.getElementById("kpiTemp").textContent = c.temp != null ? c.temp.toFixed(1) : "--";
+  document.getElementById("kpiPblh").textContent = c.pblh != null ? Math.round(c.pblh) : "--";
+  document.getElementById("kpiWind").textContent = `Wind: ${c.wind != null ? c.wind.toFixed(1) : "--"} km/h · RH: ${c.humidity != null ? c.humidity.toFixed(0) : "--"}%`;
+
+  const lidWarn = c.pblh == null
+    ? "Boundary-layer height forecast unavailable."
+    : (c.pblh < 200
+      ? "Forecast boundary-layer height is relatively low; this may limit vertical mixing. It does not confirm a temperature inversion."
+      : "Forecast boundary-layer height is higher than 200 m; this single variable does not establish that local air is clean.");
+  const aqiNote = state.city.standard === "IN_CPCB"
+    ? "CPCB AQI is not calculated from this single hourly model forecast. Use official station-reported AQI or timestamped observations meeting the CPCB averaging and completeness rules."
+    : (state.city.standard === "US_EPA"
+      ? (modelUsAqi != null ? "The displayed US AQI is a modelled forecast supplied by Open-Meteo, not a regulatory monitoring-station reading." : "Open-Meteo did not return a US AQI forecast for this time; no value is inferred.")
+      : "No AQI standard is configured for this country in this prototype. Pollutant concentrations are shown without assigning another country's scale.");
+
+  document.getElementById("dashPlanList").innerHTML = `
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+      <div class="font-bold text-slate-900">1. AQI and standard status</div>
+      <p class="mt-1">${aqiNote}</p>
+    </div>
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+      <div class="font-bold text-slate-900">2. Boundary-layer indicator</div>
+      <p class="mt-1">${lidWarn}</p>
+    </div>
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+      <div class="font-bold text-slate-900">3. Indoor air check</div>
+      <p class="mt-1">Indoor air is unmeasured. Reduce indoor combustion and cooking emissions; use a correctly sized particle filter if available. Ventilate when outdoor conditions and indoor sources make it appropriate.</p>
+    </div>
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+      <div class="font-bold text-slate-900">4. Forecast limitation</div>
+      <p class="mt-1">Open-Meteo provides gridded model forecasts. Spatial resolution and native time-step depend on region/model; this is not street-level measurement. See provider documentation for details.</p>
+    </div>
+  `;
+  renderInversionChart();
+}
+function renderInversionChart() {
+  const ctx = document.getElementById("inversionCanvas");
+  if (!ctx || !state.hourly.length) return;
+  if (state.chart) state.chart.destroy();
+  state.chart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: state.hourly.map(h => h.hour),
+      datasets: [
+        {
+          label: "PM2.5 (µg/m³)",
+          data: state.hourly.map(h => h.pm25 == null ? null : h.pm25),
+          borderColor: "#dc2626",
+          backgroundColor: "rgba(220,38,38,0.08)",
+          yAxisID: "y",
+          tension: 0.3,
+          borderWidth: 2.5,
+          pointRadius: 2
+        },
+        {
+          label: "Boundary Layer Lid (m)",
+          data: state.hourly.map(h => h.pblh == null ? null : Math.round(h.pblh)),
+          borderColor: "#0284c7",
+          backgroundColor: "rgba(2,132,199,0.14)",
+          fill: true,
+          yAxisID: "y1",
+          tension: 0.3,
+          borderWidth: 2,
+          pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        y: { type: "linear", position: "left", title: { display: true, text: "PM2.5 (µg/m³)" } },
+        y1: { type: "linear", position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "PBLH (m)" } }
+      }
+    }
+  });
+}
+
+function runAqiLab() {
+  const ids = ["labPm25", "labPm10", "labNo2"];
+  const vals = ids.map(id => document.getElementById(id).value.trim());
+  const hours = Number(document.getElementById("labHours").value);
+  const out = document.getElementById("aqiLabOutput");
+  if (vals.some(v => v === "") || !Number.isFinite(hours) || hours < 16 || hours > 24) {
+    out.textContent = "Enter all three already-averaged PM2.5, PM10 and NO2 values from the same monitoring location, plus at least 16 valid hourly observations. This manual educational tool cannot verify the source or averaging process.";
+    return;
+  }
+  const pollutants = { pm25: Number(vals[0]), pm10: Number(vals[1]), no2: Number(vals[2]) };
+  if (Object.values(pollutants).some(v => !Number.isFinite(v) || v < 0)) {
+    out.textContent = "Invalid input. Concentrations must be finite, non-negative numbers in µg/m³.";
+    return;
+  }
+  const result = computeAqi(pollutants, "IN_CPCB", hours);
+  if (result.status !== "calculated") {
+    out.textContent = result.message || "Insufficient data for a manual CPCB estimate.";
+    return;
+  }
+  out.innerHTML = `
+    <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-950">
+      <strong>Educational manual estimate only — not an official live CPCB reading.</strong>
+      <div class="mt-1">This result assumes all three entries are valid, compatible averaging values from the same monitoring location. The app cannot verify the station, instrument, units supplied by the user, or observation timestamps.</div>
+    </div>
+    <div class="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+      <div class="font-bold">Calculated CPCB-style estimate: ${result.aqi} · ${result.category}</div>
+      <div class="mt-1">Dominant pollutant: ${result.dominant}</div>
+      <div class="mt-1">Individual sub-indices: ${Object.entries(result.subs || {}).map(([k,v]) => `${k.toUpperCase()}: ${v}`).join(" · ")}</div>
+      <div class="mt-2 text-slate-600">${result.guidance || "Refer to applicable official local health guidance."}</div>
+    </div>
+  `;
+}
+function renderPlanner() {
+  const act = document.getElementById("activitySelect").value;
+  const winEl = document.getElementById("cleanWindowsList");
+  if (!state.hourly.length) {
+    winEl.innerHTML = `<div class="col-span-3 text-slate-500">Hourly forecast unavailable—cannot compare activity windows.</div>`;
+  } else {
+    const candidates = state.hourly.filter(h => {
+      const hr = Number(h.hour.slice(0, 2));
+      return hr >= 6 && hr <= 21 && Number.isFinite(h.pm25);
+    }).sort((a, b) => a.pm25 - b.pm25);
+    const best3 = candidates.slice(0, 3);
+    if (!best3.length) {
+      winEl.innerHTML = `<div class="col-span-3 text-slate-500">PM2.5 forecast is missing for the available hours. The app will not rank windows using incomplete data.</div>`;
+    } else {
+      const highIntensity = act === "running" || act === "cycling";
+      winEl.innerHTML = best3.map((h, idx) => {
+        const ozone = h.o3 == null ? "O₃: unavailable" : `O₃: ${h.o3.toFixed(1)} µg/m³`;
+        const pm10 = h.pm10 == null ? "PM10: unavailable" : `PM10: ${h.pm10.toFixed(1)} µg/m³`;
+        const wind = h.wind == null ? "Wind: unavailable" : `Wind: ${h.wind.toFixed(1)} km/h`;
+        return `
+          <div class="p-3.5 rounded-xl border ${idx === 0 ? "bg-emerald-50 border-emerald-200" : "bg-slate-50 border-slate-200"}">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900">#${idx + 1} · ${h.hour}</span>
+              <span class="text-[11px] font-semibold text-emerald-800">PM2.5: ${h.pm25.toFixed(1)} µg/m³</span>
+            </div>
+            <div class="text-[11px] text-slate-600 mt-1">${pm10} · ${ozone} · ${wind}</div>
+            <div class="text-[11px] text-slate-700 mt-1.5">Lower modelled PM2.5 than other available candidate hours. ${highIntensity ? "For vigorous activity, consider ozone separately and follow local public-health advice." : "Compare the other pollutant values and your route before deciding."}</div>
+          </div>`;
+      }).join("") + `<div class="col-span-3 text-[11px] text-slate-500">These are comparative model-forecast windows ranked by PM2.5 only, not a declaration that an hour is safe or clean. Missing pollutants, route-level variation and personal exposure are not represented in this ranking.</div>`;
+    }
+  }
+
+  const doneCount = state.routine.filter(r => r.done).length;
+  document.getElementById("plannerProgressBadge").textContent = `${doneCount}/${state.routine.length} Done`;
+  document.getElementById("routineChecklist").innerHTML = state.routine.map(r => `
+    <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white cursor-pointer">
+      <input type="checkbox" data-rid="${r.id}" ${r.done ? "checked" : ""} class="routine-cb mt-0.5 accent-emerald-700" />
+      <div class="text-xs">
+        <div class="font-bold text-slate-800">${r.slot}</div>
+        <div class="${r.done ? "line-through text-slate-400" : "text-slate-700"}">${r.title}</div>
+      </div>
+    </label>
+  `).join("");
+}
+function renderCadr() {
+  const raw = ["roomLen", "roomWid", "roomHei"].map(id => Number(document.getElementById(id).value));
+  const ach = Number(document.getElementById("roomAch").value);
+  const [l, w, h] = raw;
+  const result = document.getElementById("cadrResultBox");
+  if (raw.some(v => !Number.isFinite(v) || v <= 0) || !Number.isFinite(ach) || ach <= 0) {
+    result.textContent = "Enter valid positive room dimensions and a positive user-selected ACH target.";
+    return;
+  }
+  const vol = l * w * h;
+  const cadr = vol * ach;
+  result.innerHTML = `
+    <div class="text-sm font-extrabold text-emerald-900">Target CADR calculation: ${Math.round(cadr)} m³/h (${Math.round(cadr * 0.5886)} CFM)</div>
+    <div>Room Area: ${(l * w).toFixed(1)} m² · Room Volume: ${vol.toFixed(1)} m³ · User-selected target: ${ach} ACH</div>
+    <div class="text-[11px] text-emerald-800 pt-1"><strong>Assumptions:</strong> CADR = room volume × target ACH. This is a design calculation, not a universal regulator recommendation. Actual delivered clean air depends on the device's tested CADR at the chosen speed, room leakage, placement and filter condition. HEPA-type filters remove particles; gas removal requires suitable sorbent media and adequate capacity.</div>
+  `;
+}
+function renderIndoorDecision() {
+  const hasPurifier = document.getElementById("indPurifier").checked;
+  const incense = document.getElementById("indIncense").checked;
+  const damp = document.getElementById("indDamp").checked;
+  const fuel = document.getElementById("indFuel").value;
+  const cards = [];
+  cards.push(`<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950"><strong>Indoor status: Unmeasured.</strong> Outdoor model forecasts cannot establish indoor air quality. Use an indoor particle sensor if you need an indoor PM measurement.</div>`);
+  if (!hasPurifier) {
+    cards.push(`<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Free / low-cost source control:</strong> Avoid smoking and indoor burning; reduce incense/candle/mosquito-coil use; damp-mop rather than dry-sweep; and control cooking emissions. Do not block required ventilation or seal a room while combustion is occurring.</div>`);
+  } else {
+    cards.push(`<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><strong>Particle filtration:</strong> Use a correctly sized particle air cleaner according to its tested CADR and manufacturer guidance. Check filter condition and replacement instructions. This does not prove the room is clean and does not automatically remove gases.</div>`);
+  }
+  if (fuel !== "electric") cards.push(`<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Cooking emissions (${fuel.toUpperCase()}):</strong> Use a properly installed exhaust hood or fan that vents outdoors when available. Maintain ventilation during cooking; a recirculating hood may not remove all pollutants.</div>`);
+  if (incense) cards.push(`<div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><strong>Indoor combustion:</strong> Reduce or avoid burning incense, candles and mosquito coils indoors. Do not simply move the burning source next to an open window or doorway.</div>`);
+  if (damp) cards.push(`<div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><strong>Dampness and mold:</strong> Repair leaks, dry wet materials promptly, and address visible mold and the underlying moisture source. Humidity targets depend on climate and building conditions; avoid treating one number as suitable for every home.</div>`);
+  cards.push(`<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Ventilation decision:</strong> Use outdoor measurements/forecasts as one input, and consider indoor sources, combustion, occupancy and moisture. The prototype has no indoor sensor and does not automatically instruct you to seal the home or open windows.</div>`);
+  document.getElementById("indoorDecisionOutput").innerHTML = cards.join("");
+}
+function renderFamilyGuidance() {
+  const mode = state.familyMode;
+  const content = {
+    children: {
+      title: "Children & Schoolchildren Protection",
+      points: [
+        "Use current official local air-quality advisories and the school's activity policy when deciding about outdoor sports.",
+        "Avoid waiting near idling school buses and heavily trafficked road edges where practical.",
+        "Keep classrooms and bedrooms free of indoor smoke; use damp cleaning rather than dry sweeping."
+      ]
+    },
+    seniors: {
+      title: "Senior Citizen Protection",
+      points: [
+        "Plan outdoor exertion using current official local air-quality information and personal tolerance; an hourly model forecast is not a station AQI.",
+        "Follow the clinician's plan for existing respiratory or cardiovascular conditions.",
+        "Consider a properly sized particle air cleaner if suitable for the room and household budget."
+      ]
+    },
+    pregnancy: {
+      title: "Pregnancy & Infant Protection",
+      points: [
+        "Prioritize source control in sleeping and living spaces and reduce avoidable indoor smoke.",
+        "Avoid second-hand smoke and unvented cooking fumes; use appropriate kitchen exhaust and ventilation.",
+        "Discuss individual health concerns with an obstetrician or qualified clinician."
+      ]
+    },
+    respiratory: {
+      title: "Respiratory & Cardiovascular Sensitivity",
+      points: [
+        "Follow the clinician-prescribed action plan and continue medicines as prescribed.",
+        "Use official local air-quality advisories and symptom awareness when planning exertion; this prototype does not calculate personal medical risk.",
+        "A properly fitted N95/FFP2-class respirator can reduce particle exposure when appropriate, but does not protect against gases and fit matters."
+      ]
+    },
+    workers: {
+      title: "Outdoor Workers (Delivery, Construction, Traffic, Street Vendors)",
+      points: [
+        "Prioritize workplace source controls, dust suppression, task planning and access to cleaner rest areas where feasible.",
+        "Employers should assess exposure and provide appropriate occupational controls and protection; do not shift the burden entirely to workers.",
+        "A properly fitted particulate respirator may reduce particle exposure but does not remove gaseous pollutants."
+      ]
+    }
+  }[mode];
+
+  document.getElementById("familyGuidanceCard").innerHTML = `
+    <div class="font-bold text-sm text-slate-900">${content.title}</div>
+    <div class="text-[11px] text-slate-500">AQI context: no official station AQI is connected in this standalone prototype. Modelled forecast concentrations are not a substitute for local official advisories.</div>
+    <ul class="list-disc pl-5 space-y-1.5 text-slate-700 pt-1">
+      ${content.points.map(p => `<li>${p}</li>`).join("")}
+    </ul>
+  `;
+}
+function renderTravelSim() {
+  const dist = Number(document.getElementById("trDist").value);
+  const cur = document.getElementById("trCurrent").value;
+  const alt = document.getElementById("trAlt").value;
+  const days = Number(document.getElementById("trDays").value);
+  const out = document.getElementById("travelSimOutput");
+  if (!Number.isFinite(dist) || dist <= 0 || !Number.isFinite(days) || days < 1 || days > 7) {
+    out.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">Validation error: enter a positive daily distance and 1–7 days per week.</div>`;
+    return;
+  }
+  const currentFactor = EMISSION_FACTORS[cur];
+  const alternativeFactor = EMISSION_FACTORS[alt];
+  if (!Number.isFinite(currentFactor) || !Number.isFinite(alternativeFactor)) {
+    out.textContent = "A valid emission factor is not configured for this mode.";
+    return;
+  }
+  const dailyBefore = dist * currentFactor;
+  const dailyAfter = dist * alternativeFactor;
+  const dailySaved = dailyBefore - dailyAfter;
+  const annualSaved = dailySaved * days * 52;
+  const pct = dailyBefore > 0 ? ((dailyAfter - dailyBefore) / dailyBefore * 100).toFixed(1) : "Not defined (baseline is zero)";
+  out.innerHTML = `
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-500">Illustrative daily before</div><div class="text-lg font-extrabold">${dailyBefore.toFixed(2)} kg</div></div>
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-500">Illustrative daily after</div><div class="text-lg font-extrabold">${dailyAfter.toFixed(2)} kg</div></div>
+      <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><div class="text-amber-900">Illustrative annual difference</div><div class="text-lg font-extrabold text-amber-950">${annualSaved.toFixed(1)} kg</div></div>
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-500">Relative change</div><div class="text-lg font-extrabold">${pct}${typeof pct === "string" && pct.includes("Not") ? "" : "%"}</div></div>
+    </div>
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950"><strong>Illustrative estimate only:</strong> the preset factors are placeholders, not verified current factors for your country, specific vehicle, occupancy, fuel/electricity mix or lifecycle boundary. Replace them with a cited factor source and reporting year before using these numbers in decisions or reports.</div>
+    <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950"><strong>Personal exposure:</strong> Not assessed. City-grid forecasts do not provide route-specific roadside concentrations. CO₂ differences do not directly equal PM2.5 emissions or AQI improvement. Walking/cycling have zero direct vehicle tailpipe emissions in this calculator, not zero lifecycle emissions.</div>
+  `;
+}
+// ==================== AIRCARE AI CHAT ====================
+function appendChat(role, message) {
+  const box = document.getElementById("chatMessages");
+  const wrap = document.createElement("div");
+  wrap.className = role === "user" ? "flex justify-end" : "flex justify-start";
+  const bubble = document.createElement("div");
+  bubble.className = `max-w-[85%] rounded-2xl px-3.5 py-2.5 whitespace-pre-wrap ${role === "user" ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-800 border border-slate-200"}`;
+  bubble.textContent = String(message ?? "");
+  wrap.appendChild(bubble);
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+}
+
+function handleAirCareQuery(q) {
+  appendChat("user", q);
+  const ql = q.toLowerCase();
+  const c = state.current;
+  const isUs = state.city.standard === "US_EPA";
+  const aqiText = isUs && c && c.usAqi != null
+    ? `${Math.round(c.usAqi)} (modelled US AQI forecast from Open-Meteo; not a regulatory station reading)`
+    : "No validated official station AQI is connected. CPCB AQI is not calculated from an individual hourly forecast.";
+
+  let rec = "Use the pollutant-specific hourly forecast as one planning input, check the applicable official local advisory, and reduce avoidable indoor pollution sources.";
+  let avoid = "Do not assume a forecast grid cell describes the exact air at your street or inside your home.";
+  if (ql.includes("plant")) {
+    rec = "Prioritize source control, appropriate ventilation, and correctly sized particle filtration where feasible.";
+    avoid = "Do not rely on houseplants as a substitute for ventilation or a properly sized air cleaner.";
+  } else if (ql.includes("without") || ql.includes("purifier") || ql.includes("budget")) {
+    rec = "Reduce indoor smoke and incense, use outdoor-vented kitchen exhaust if available, damp-mop rather than dry-sweep, and ventilate when outdoor conditions are comparatively better and indoor sources are controlled.";
+    avoid = "Do not seal the home while cooking or while indoor combustion is occurring; do not block required ventilation.";
+  } else if (ql.includes("school") || ql.includes("child")) {
+    rec = "Check the latest official local air-quality advisory and school guidance before strenuous outdoor sports. Minimize waiting next to idling vehicles and reduce indoor smoke sources.";
+    avoid = "Do not use this model forecast as a school-specific measured AQI.";
+  } else if (ql.includes("exercise") || ql.includes("run") || ql.includes("cycl")) {
+    rec = "Compare available hourly PM2.5 windows, check ozone separately, consider route and activity intensity, and follow local public-health guidance.";
+    avoid = "Do not interpret the lowest PM2.5 forecast hour as guaranteed safe or assume early morning is always cleaner.";
+  }
+
+  appendChat("assistant", `AirCare AI prototype guidance (rule-based; not a live GenAI response)\n\n1. Location: ${state.city.name}\n2. AQI context: ${aqiText}\n3. Recommendation: ${rec}\n4. What to avoid: ${avoid}\n5. Limitations: This standalone prototype does not have an indoor sensor, route-specific pollution monitor, or verified CPCB station connection. Potential benefits are qualitative and have not been measured.\n\nFor serious breathing difficulty or chest pain, seek emergency medical assistance.`);
+}
+// ==================== COMMUNITY FEED ====================
+function renderCommunityFeed() {
+  const el = document.getElementById("communityFeed");
+  el.replaceChildren();
+  if (!state.reports.length) {
+    const empty = document.createElement("div");
+    empty.className = "p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-center";
+    empty.textContent = "No community observations submitted yet in this browser session. Submit a local observation on the left.";
+    el.appendChild(empty);
+    return;
+  }
+  for (const report of state.reports) {
+    const card = document.createElement("div");
+    card.className = "p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1";
+    const title = document.createElement("div");
+    title.className = "font-bold text-slate-900 capitalize";
+    title.textContent = String(report.category || "observation").replaceAll("_", " ");
+    const status = document.createElement("div");
+    status.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold";
+    status.textContent = String(report.status || "Submitted · Unverified");
+    const desc = document.createElement("div");
+    desc.className = "text-slate-700";
+    desc.textContent = String(report.desc || "");
+    const meta = document.createElement("div");
+    meta.className = "text-[10px] text-slate-500";
+    meta.textContent = `Approx. area: ${String(report.loc || "Not supplied")} · ${String(report.ts || "")}`;
+    card.append(title, status, desc, meta);
+    el.appendChild(card);
+  }
+}
+// ==================== CITY SEARCH (OPEN-METEO GEOCODING) ====================
+async function searchCity() {
+  const q = document.getElementById("citySearchInput").value.trim();
+  const resBox = document.getElementById("citySearchResults");
+  if (q.length < 2) return showToast("Enter at least 2 characters to search.");
+  resBox.classList.remove("hidden");
+  resBox.textContent = "Searching Open-Meteo Geocoding...";
+  try {
+    const resp = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json`);
+    if (!resp.ok) throw new Error("Geocoding provider returned an error status.");
+    const data = await resp.json();
+    resBox.replaceChildren();
+    if (!Array.isArray(data.results) || !data.results.length) {
+      resBox.textContent = "No matching cities found.";
+      return;
+    }
+    for (const result of data.results) {
+      const code = String(result.country_code || "").toUpperCase();
+      const standard = code === "IN" ? "IN_CPCB" : code === "US" ? "US_EPA" : "UNSUPPORTED";
+      const label = `${result.name}${result.admin1 ? ", " + result.admin1 : ""}, ${result.country || ""}`;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "geo-pick w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-50 text-xs flex justify-between items-center";
+      button.dataset.lat = String(result.latitude);
+      button.dataset.lon = String(result.longitude);
+      button.dataset.name = label;
+      button.dataset.std = standard;
+      const name = document.createElement("span");
+      name.className = "font-semibold text-slate-800";
+      name.textContent = label;
+      const std = document.createElement("span");
+      std.className = "text-slate-400";
+      std.textContent = standard === "UNSUPPORTED" ? "Pollutants only" : standard;
+      button.append(name, std);
+      resBox.appendChild(button);
+    }
+  } catch (e) {
+    resBox.textContent = "Geocoding service unavailable. Please try again.";
+  }
+}
+// ==================== INIT & EVENT LISTENERS ====================
+function applyLocale(loc) {
+  state.locale = loc;
+  const dict = UI_STRINGS[loc] || UI_STRINGS.en;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.dataset.i18n;
+    if (dict[k]) el.textContent = dict[k];
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.lucide) lucide.createIcons();
+
+  // Clone sidebar buttons into mobile drawer
+  const mobileList = document.getElementById("mobileNavList");
+  document.querySelectorAll("#sidebar .nav-item").forEach(btn => {
+    const clone = btn.cloneNode(true);
+    clone.addEventListener("click", () => switchView(clone.dataset.view));
+    mobileList.appendChild(clone);
+  });
+
+  document.querySelectorAll(".nav-item, .mob-tab").forEach(btn => {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  });
+  document.querySelectorAll("[data-jump]").forEach(el => {
+    el.addEventListener("click", () => switchView(el.dataset.jump));
+  });
+
+  document.getElementById("mobileMenuBtn").addEventListener("click", () => document.getElementById("mobileDrawer").classList.remove("hidden"));
+  document.getElementById("closeDrawerBtn").addEventListener("click", () => document.getElementById("mobileDrawer").classList.add("hidden"));
+  document.getElementById("drawerBackdrop").addEventListener("click", () => document.getElementById("mobileDrawer").classList.add("hidden"));
+
+  const onCityChange = (val) => {
+    const parts = val.split(",");
+    state.city = { lat: Number(parts[0]), lon: Number(parts[1]), name: `${parts[2]}, ${parts[3]}`, standard: parts[4] || "UNSUPPORTED" };
+    document.getElementById("standardSelect").value = state.city.standard;
+    document.getElementById("citySelect").value = val;
+    document.getElementById("mobileCitySelect").value = val;
+    fetchLiveForecast();
+  };
+  document.getElementById("citySelect").addEventListener("change", e => onCityChange(e.target.value));
+  document.getElementById("mobileCitySelect").addEventListener("change", e => onCityChange(e.target.value));
+  document.getElementById("standardSelect").addEventListener("change", e => { state.city.standard = e.target.value; renderDashboard(); });
+  document.getElementById("localeSelect").addEventListener("change", e => applyLocale(e.target.value));
+  document.getElementById("refreshDataBtn").addEventListener("click", () => { fetchLiveForecast(); showToast("Syncing latest Open-Meteo forecast..."); });
+  document.getElementById("retryFetchBtn").addEventListener("click", fetchLiveForecast);
+
+  document.getElementById("citySearchBtn").addEventListener("click", searchCity);
+  document.getElementById("citySearchInput").addEventListener("keydown", e => { if (e.key === "Enter") searchCity(); });
+  document.getElementById("citySearchResults").addEventListener("click", e => {
+    const btn = e.target.closest(".geo-pick");
+    if (!btn) return;
+    state.city = { lat: Number(btn.dataset.lat), lon: Number(btn.dataset.lon), name: btn.dataset.name, standard: btn.dataset.std || "UNSUPPORTED" };
+    document.getElementById("standardSelect").value = state.city.standard;
+    document.getElementById("citySearchResults").classList.add("hidden");
+    switchView("dashboard");
+    fetchLiveForecast();
+  });
+
+  document.getElementById("runAqiLabBtn").addEventListener("click", runAqiLab);
+  document.getElementById("activitySelect").addEventListener("change", renderPlanner);
+  document.getElementById("routineChecklist").addEventListener("change", e => {
+    const cb = e.target.closest(".routine-cb");
+    if (!cb) return;
+    const item = state.routine.find(r => r.id === cb.dataset.rid);
+    if (item) { item.done = cb.checked; renderPlanner(); }
+  });
+
+  ["roomLen", "roomWid", "roomHei", "roomAch"].forEach(id => document.getElementById(id).addEventListener("input", renderCadr));
+  ["indPurifier", "indIncense", "indDamp", "indFuel"].forEach(id => document.getElementById(id).addEventListener("change", renderIndoorDecision));
+
+  document.querySelectorAll(".fmode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.familyMode = btn.dataset.fmode;
+      document.querySelectorAll(".fmode-btn").forEach(b => {
+        const active = b.dataset.fmode === state.familyMode;
+        b.className = `fmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold ${active ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700"}`;
+      });
+      renderFamilyGuidance();
+    });
+  });
+
+  ["trDist", "trCurrent", "trAlt", "trDays"].forEach(id => document.getElementById(id).addEventListener("input", renderTravelSim));
+
+  document.getElementById("chatForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const inp = document.getElementById("chatInput");
+    const q = inp.value.trim();
+    if (!q) return;
+    inp.value = "";
+    handleAirCareQuery(q);
+  });
+  document.querySelectorAll(".quick-q").forEach(btn => btn.addEventListener("click", () => handleAirCareQuery(btn.textContent)));
+
+  document.getElementById("communityForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const cat = document.getElementById("repCat").value;
+    const loc = document.getElementById("repLoc").value.trim();
+    const desc = document.getElementById("repDesc").value.trim();
+    state.reports.unshift({ category: cat, loc, desc, status: "Saved locally · Unverified", ts: new Date().toLocaleString() });
+    state.reports = state.reports.slice(0, 30);
+    try { localStorage.setItem("aircarePrototypeReports", JSON.stringify(state.reports)); } catch { /* Browser storage may be unavailable. */ }
+    document.getElementById("repLoc").value = "";
+    document.getElementById("repDesc").value = "";
+    renderCommunityFeed();
+    showToast("Observation saved in this browser only; it was not submitted to a municipality or backend.");
+  });
+
+  document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+    const settings = {
+      householdSize: Number(document.getElementById("setSize").value),
+      budget: document.getElementById("setBudget").value,
+      alertThreshold: document.getElementById("setAlertThresh").value,
+      inversionAlert: document.getElementById("setInversionAlert").checked,
+      quietHours: document.getElementById("setQuietHours").checked
+    };
+    if (!Number.isFinite(settings.householdSize) || settings.householdSize < 1 || settings.householdSize > 20) {
+      showToast("Enter a household size from 1 to 20.");
+      return;
+    }
+    try {
+      localStorage.setItem("aircarePrototypeSettings", JSON.stringify(settings));
+      showToast("Preferences saved on this device only; they are not synced to an account or backend.");
+    } catch {
+      showToast("Browser storage is unavailable. Preferences were not saved.");
+    }
+  });
+
+  // Restore explicitly local-only prototype state (not synced to a backend account).
+  try {
+    const savedReports = JSON.parse(localStorage.getItem("aircarePrototypeReports") || "[]");
+    if (Array.isArray(savedReports)) state.reports = savedReports.slice(0, 30);
+    const savedSettings = JSON.parse(localStorage.getItem("aircarePrototypeSettings") || "null");
+    if (savedSettings) {
+      if (Number.isFinite(savedSettings.householdSize)) document.getElementById("setSize").value = savedSettings.householdSize;
+      if (savedSettings.budget) document.getElementById("setBudget").value = savedSettings.budget;
+      if (savedSettings.alertThreshold) document.getElementById("setAlertThresh").value = savedSettings.alertThreshold;
+      document.getElementById("setInversionAlert").checked = Boolean(savedSettings.inversionAlert);
+      document.getElementById("setQuietHours").checked = Boolean(savedSettings.quietHours);
+    }
+  } catch { /* Ignore invalid local prototype storage. */ }
+
+  appendChat("assistant", "Hello! This is the AirCare AI interface prototype. Its chat replies are local rule-based guidance, not a live GenAI service. Connect the authenticated backend to enable real AI responses.");
+
+  runAqiLab();
+  renderCadr();
+  renderIndoorDecision();
+  renderFamilyGuidance();
+  renderTravelSim();
+  renderCommunityFeed();
+  fetchLiveForecast();
+});
+</script>
+</body>
+</html>
